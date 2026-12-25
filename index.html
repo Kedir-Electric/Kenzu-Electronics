@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kenzu-Electronics</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; padding: 14px; background: #eef3f9; color: #0f172a; padding-bottom: 85px; }
+    .container { max-width: 500px; margin: 0 auto; }
+
+    /* PIN Lock Screen */
+    #pinOverlay {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #1d4ed8, #0f172a);
+      display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;
+    }
+    .pin-card {
+      background: #fff; width: 100%; max-width: 340px; padding: 24px 20px;
+      border-radius: 18px; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    }
+    .pin-card h2 { margin: 0 0 6px; color: #1e3a8a; font-size: 21px; }
+    .pin-card p { margin: 0 0 16px; color: #64748b; font-size: 13px; }
+    .pin-input {
+      width: 100%; text-align: center; font-size: 24px; letter-spacing: 8px;
+      padding: 12px; border: 2px solid #cbd5e1; border-radius: 12px; margin-bottom: 12px;
+    }
+    .pin-err { color: #dc2626; font-size: 13px; font-weight: 700; min-height: 18px; margin-bottom: 8px; }
+
+    .header {
+      background: linear-gradient(135deg, #1d4ed8, #0f172a);
+      color: #fff; padding: 22px 16px 16px; border-radius: 16px; text-align: center;
+      margin-bottom: 14px; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+      position: relative;
+    }
+    .header h1 { margin: 0 0 4px; font-size: 21px; padding-right: 44px; padding-left: 44px; }
+    .header p { margin: 0 0 8px; font-size: 12px; opacity: 0.92; }
+    .phone-pill {
+      display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+      background: rgba(255,255,255,0.16); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .phone-pill a { color: #fff; text-decoration: none; }
+    .phone-pill button {
+      background: #fff; color: #0f172a; border: none; border-radius: 999px;
+      padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .lock-top-btn {
+      position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.2);
+      color: #fff; border: none; padding: 5px 10px; border-radius: 8px; font-size: 11px; cursor: pointer;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto; background: #fff; color: #1e3a8a; border: 1px solid #cbd5e1;
+      padding: 9px 12px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .tab-btn.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+
+    /* Cards */
+    .card {
+      background: #fff; padding: 16px; border-radius: 14px;
+      margin-bottom: 14px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 16px; color: #1e3a8a; }
+
+    /* Filter Bar */
+    .filter-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+    .filter-row select, .filter-row input { flex: 1; min-width: 130px; padding: 8px 10px; font-size: 13px; margin: 0; }
+    .range-wrap { display: none; gap: 8px; margin-top: 8px; }
+    .range-wrap.active { display: grid; grid-template-columns: 1fr 1fr; }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .kpi {
+      background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-label { font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 4px; }
+    .kpi-val { font-size: 17px; font-weight: 800; color: #0f172a; }
+    .kpi-green { color: #16a34a; }
+    .kpi-red { color: #dc2626; }
+    .kpi-blue { color: #1d4ed8; }
+    .kpi-orange { color: #d97706; }
+
+    /* Forms */
+    label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; color: #0f172a; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-size: 14px; background: #f8fafc; color: #0f172a;
+    }
+    .input-group { display: flex; gap: 6px; align-items: center; }
+    .input-group input { flex: 1; }
+    textarea { resize: vertical; min-height: 60px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn {
+      width: 100%; margin-top: 12px; background: #16a34a; color: #fff; border: none;
+      padding: 12px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;
+    }
+    .btn-blue { background: #2563eb; }
+    .btn-red { background: #dc2626; }
+    .btn-gray { background: #475569; }
+    .btn-sky { background: #0284c7; }
+    .btn-amber { background: #d97706; }
+    .btn-sm { width: auto; margin-top: 0; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Lists */
+    .item-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      padding: 10px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13px;
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-title { font-weight: 700; color: #0f172a; font-size: 14px; }
+    .item-sub { color: #64748b; font-size: 12px; margin-top: 2px; line-height: 1.45; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .b-paid { background: #dcfce7; color: #166534; }
+    .b-credit { background: #fee2e2; color: #991b1b; }
+    .b-stock { background: #dbeafe; color: #1e40af; }
+    .b-low { background: #fef3c7; color: #92400e; }
+
+    /* Repair Status Badges */
+    .st-progress { background: #fef3c7; color: #92400e; }
+    .st-done { background: #dbeafe; color: #1e40af; }
+    .st-delivered { background: #dcfce7; color: #166534; }
+    .st-returned { background: #fee2e2; color: #991b1b; }
+
+    /* Repair & Order Cards */
+    .sub-card {
+      border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #f8fafc;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .card-actions { display: flex; gap: 6px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+    .card-actions select { padding: 6px 8px; font-size: 12px; background: #fff; font-weight: 700; flex: 1; min-width: 130px; }
+    .st-received { background: #e0f2fe; color: #075985; }
+    .st-arrived { background: #dcfce7; color: #166534; }
+    .st-notarrived { background: #fee2e2; color: #991b1b; }
+
+    /* Receipt Modal */
+    #receiptModal {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      z-index: 10000; align-items: center; justify-content: center; padding: 16px;
+    }
+    .receipt-box {
+      background: #fff; width: 100%; max-width: 390px; border-radius: 16px; padding: 18px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+    }
+    .receipt-pre {
+      background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px;
+      padding: 12px; font-size: 12px; white-space: pre-wrap; line-height: 1.5; margin: 10px 0;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+    .footer { text-align: center; font-size: 12px; color: #64748b; margin-top: 16px; }
+    .empty { text-align: center; color: #94a3b8; font-size: 13px; padding: 12px 0; }
+  </style>
+</head>
+<body>
+
+  <!-- PIN Lock Screen -->
+  <div id="pinOverlay">
+    <div class="pin-card">
+      <h2>🔒 Kenzu-Electronics</h2>
+      <p>ለመግባት የይለፍ ቃል (PIN) ያስገቡ<br><small>(ነባሪ PIN: 1234)</small></p>
+      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
+      <div id="pinErr" class="pin-err"></div>
+      <button class="btn btn-blue" onclick="unlockApp()">ክፈት</button>
+      <button class="btn btn-gray" style="margin-top:8px;font-size:13px;padding:9px;" onclick="openCustomerTrackFromLock()">🔍 ያዘዙትን እቃ ሁኔታ ይመልከቱ</button>
+    </div>
+  </div>
+
+  <!-- Receipt Modal -->
+  <div id="receiptModal">
+    <div class="receipt-box">
+      <h3 style="margin:0 0 4px;color:#1e3a8a;">🧾 ደረሰኝ (Receipt)</h3>
+      <div id="receiptText" class="receipt-pre"></div>
+      <div class="two-col">
+        <button class="btn btn-blue btn-sm" style="padding:10px;" onclick="copyReceipt()">📋 ቅዳ (Copy)</button>
+        <button class="btn btn-sky btn-sm" style="padding:10px;" onclick="sendReceiptTelegram()">✈️ Telegram</button>
+      </div>
+      <button class="btn btn-gray btn-sm" style="width:100%;margin-top:8px;padding:10px;" onclick="closeReceipt()">ዝጋ</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="header">
+      <button class="lock-top-btn" onclick="lockApp()">🔒 ቆልፍ</button>
+      <h1>📺 Kenzu-Electronics</h1>
+      <p>TV ሽያጭ • የኤሌክትሪክ እቃዎች • ኤሌክትሮኒክስ ጥገና</p>
+      <div class="phone-pill">
+        <a href="tel:+251918195648">📞 +251918195648</a>
+        <button onclick="copyPhone()">ቅዳ</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('dash', this)">📊 ሪፖርት</button>
+      <button class="tab-btn" onclick="showTab('track', this)">🔍 ክትትል</button>
+      <button class="tab-btn" onclick="showTab('orders', this)">📦 ማዘዣ/ጥገና</button>
+      <button class="tab-btn" onclick="showTab('credit', this)">🧾 ዱቤ</button>
+      <button class="tab-btn" onclick="showTab('sales', this)">💰 ሽያጭ/ጥገና</button>
+      <button class="tab-btn" onclick="showTab('stock', this)">🏪 መጋዘን</button>
+      <button class="tab-btn" onclick="showTab('asset', this)">🏢 Asset</button>
+    </div>
+
+    <!-- 1. DASHBOARD -->
+    <div id="dash" class="section active">
+      <div class="card" style="padding: 12px 14px; margin-bottom: 12px;">
+        <label style="margin: 0 0 6px;">📅 የሪፖርት ማጣሪያ (ቀን / ወር / ብጁ ክልል)</label>
+        <div class="filter-row" style="margin-bottom: 0;">
+          <select id="filterMode" onchange="toggleFilterInput()">
+            <option value="all">ሁሉንም</option>
+            <option value="today">ዛሬ</option>
+            <option value="last_week">ባለፈው ሳምንት (7 ቀን)</option>
+            <option value="this_month">በዚህ ወር</option>
+            <option value="month">በወር</option>
+            <option value="date">በቀን</option>
+            <option value="custom">ብጁ ከ-እስከ ቀን (Custom Range)</option>
+          </select>
+          <input id="filterMonth" type="month" style="display:none;" onchange="render()">
+          <input id="filterDate" type="date" style="display:none;" onchange="render()">
+        </div>
+        <div id="rangeWrap" class="range-wrap">
+          <div>
+            <label style="margin:0 0 3px;font-size:11px;">ከ ቀን</label>
+            <input id="filterFrom" type="date" onchange="render()">
+          </div>
+          <div>
+            <label style="margin:0 0 3px;font-size:11px;">እስከ ቀን</label>
+            <input id="filterTo" type="date" onchange="render()">
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">ጠቅላላ ገቢ (ተሰጥቷል - ተመላሽ)</div>
+          <div id="kpiRev" class="kpi-val kpi-blue">0 ብር</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">የማቴሪያል ወጪ</div>
+          <div id="kpiCost" class="kpi-val kpi-orange">0 ብር</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">የተጣራ ትርፍ / ኪሳራ</div>
+          <div id="kpiProfit" class="kpi-val kpi-green">0 ብር</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">ያልተከፈለ ዱቤ (ቀሪ)</div>
+          <div id="kpiCredit" class="kpi-val kpi-red">0 ብር</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>💡 የገቢ ምንጮችና ወጪ ዝርዝር</h2>
+        <div class="item-row">
+          <span class="item-title">🛒 የእቃ ሽያጭ ትርፍ (TV + ኤሌክትሪክ)</span>
+          <strong id="srcProductProfit" style="color:#16a34a;">0 ብር</strong>
+        </div>
+        <div class="item-row">
+          <span class="item-title">🔧 የጥገና አገልግሎት ክፍያ</span>
+          <strong id="srcRepairService" style="color:#1d4ed8;">0 ብር</strong>
+        </div>
+        <div class="item-row">
+          <span class="item-title">📦 የማቴሪያል ወጪ</span>
+          <strong id="srcMaterialCost" style="color:#d97706;">0 ብር</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🛠️ የሽያጭ/ጥገና Status ማጠቃለያ</h2>
+        <div class="item-row">
+          <span class="item-title">⏳ በሂደት ላይ</span>
+          <strong id="stCountProgress" style="color:#92400e;">0 (0 ብር)</strong>
+        </div>
+        <div class="item-row">
+          <span class="item-title">🔧 ተጠናቋል</span>
+          <strong id="stCountDone" style="color:#1e40af;">0 (0 ብር)</strong>
+        </div>
+        <div class="item-row">
+          <span class="item-title">✅ ተሰጥቷል (ገቢ)</span>
+          <strong id="stCountDelivered" style="color:#166534;">0 (0 ብር)</strong>
+        </div>
+        <div class="item-row">
+          <span class="item-title">↩️ ተመላሽ (Refund)</span>
+          <strong id="stCountReturned" style="color:#991b1b;">0 (0 ብር)</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📌 አጠቃላይ መረጃ</h2>
+        <div class="item-row">
+          <span class="item-title">የመጡ ትዕዛዞች / ጥገናዎች</span>
+          <strong id="sumArrived" style="color:#16a34a;">0</strong>
+        </div>
+        <div class="item-row">
+          <span class="item-title">ያልመጡ / በሂደት ላይ</span>
+          <strong id="sumPendingOrders" style="color:#d97706;">0</strong>
+        </div>
+        <div class="item-row">
+          <span class="item-title">በመጋዘን ያሉ እቃዎች ጠቅላላ ዋጋ</span>
+          <strong id="sumStock">0 ብር</strong>
+        </div>
+        <div class="item-row">
+          <span class="item-title">ጠቅላላ የሱቅ ንብረት (Asset)</span>
+          <strong id="sumAsset">0 ብር</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>✈️ Telegram Bot Token &amp; User ID ቅንብር</h2>
+        <p style="font-size:12px;color:#64748b;margin:0 0 8px;">በየትኛውም ቀን የBot Token እና User ID ቁጥሮችህን እዚህ አስገብተህ አስቀምጥ (በዚህ ስልክ ብቻ ይቀመጣል)።</p>
+        <label>Telegram Bot Token</label>
+        <div class="input-group">
+          <input id="tgToken" type="password" placeholder="ለምሳሌ፡ 7123456789:AAH...">
+          <button type="button" class="btn btn-gray btn-sm" style="padding:10px 12px;" onclick="toggleTokenVisibility()">👁️</button>
+        </div>
+        <label>Telegram User ID / Chat ID</label>
+        <input id="tgUserId" type="text" inputmode="numeric" placeholder="ለምሳሌ፡ 123456789 ወይም -100...">
+        <div class="two-col">
+          <button type="button" class="btn btn-blue" onclick="saveTelegramConfig()">💾 አስቀምጥ</button>
+          <button type="button" class="btn btn-sky" onclick="testTelegram()">📤 ሙከራ ላክ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚙️ ዳታና ደህንነት ማቀናበሪያ</h2>
+        <button type="button" class="btn btn-gray" onclick="changePin()">🔑 PIN (የይለፍ ቃል) ቀይር</button>
+        <button type="button" class="btn btn-blue" onclick="exportData()">📥 ዳታ Copy / Backup አድርግ</button>
+        <button type="button" class="btn btn-red" onclick="clearAllData()">🗑️ ሁሉንም ዳታ አጽዳ</button>
+      </div>
+    </div>
+
+    <!-- 2. CUSTOMER TRACKING -->
+    <div id="track" class="section">
+      <div class="card">
+        <h2>🔍 ያዘዙትን እቃ / ጥገና ሁኔታ ይመልከቱ</h2>
+        <p style="font-size:12px;color:#64748b;margin:0 0 10px;">ደንበኞች የትዕዛዝ ኮዳቸውን (ለምሳሌ፡ KZ-1024) ወይም ስልክ ቁጥራቸውን በማስገባት እቃው <strong>መቷል / አልመጣም</strong> መሆኑን ማየት ይችላሉ።</p>
+        <div class="filter-row">
+          <input id="trackCodeInput" placeholder="ኮድ ወይም ስልክ ያስገቡ (ለምሳሌ፡ KZ-1234)">
+          <button type="button" class="btn btn-blue btn-sm" style="padding:10px 14px;" onclick="checkTracking()">ፈልግ</button>
+        </div>
+        <div id="trackResult"></div>
+      </div>
+    </div>
+
+    <!-- 3. ORDERS & REPAIRS -->
+    <div id="orders" class="section">
+      <div class="card">
+        <h2>📦 የደንበኞች እቃ ማዘዣ / ጥገና ፎርም</h2>
+        <form onsubmit="addOrder(event)">
+          <div class="two-col">
+            <div>
+              <label>አይነት</label>
+              <select id="oKind">
+                <option value="እቃ ማዘዣ">እቃ ማዘዣ</option>
+                <option value="ጥገና">ጥገና</option>
+              </select>
+            </div>
+            <div>
+              <label>የመምጣት ሁኔታ</label>
+              <select id="oArrival">
+                <option value="አልመጣም">አልመጣም</option>
+                <option value="መቷል">መቷል</option>
+                <option value="በጥገና ላይ">በጥገና ላይ</option>
+                <option value="ተጠናቋል">ተጠናቋል</option>
+                <option value="ተረክቧል">ተረክቧል</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label>የደንበኛ ስም</label>
+              <input id="oName" required placeholder="ሙሉ ስም">
+            </div>
+            <div>
+              <label>ስልክ ቁጥር</label>
+              <input id="oPhone" type="tel" required placeholder="09...">
+            </div>
+          </div>
+
+          <label>አድራሻ</label>
+          <input id="oAddress" required placeholder="ከተማ / ሰፈር / ልዩ ቦታ">
+
+          <label>ያዘዙት እቃ / የጥገናው ዝርዝር</label>
+          <textarea id="oItem" required placeholder="ለምሳሌ፡ 43 inch Smart TV ወይም የPower board ጥገና"></textarea>
+
+          <div class="two-col">
+            <div>
+              <label>የታዘዘበት ቀን</label>
+              <input id="oOrderDate" type="date" required>
+            </div>
+            <div>
+              <label>መቼ መውሰድ ይፈልጋሉ?</label>
+              <input id="oPickupDate" type="date" required>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label>ግምታዊ / ጠቅላላ ዋጋ (ብር)</label>
+              <input id="oPrice" type="number" min="0" value="0">
+            </div>
+            <div>
+              <label>ቀብድ (ብር)</label>
+              <input id="oAdvance" type="number" min="0" value="0">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-blue">መዝግብና ደረሰኝ አውጣ</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>📋 የተመዘገቡ ማዘዣዎችና ጥገናዎች</h2>
+        <div id="orderList"></div>
+      </div>
+    </div>
+
+    <!-- 4. DETAILED CREDIT -->
+    <div id="credit" class="section">
+      <div class="card">
+        <h2>🧾 አዲስ ዱቤ መዝግብ</h2>
+        <form onsubmit="addCredit(event)">
+          <div class="two-col">
+            <div>
+              <label>የደንበኛ ስም</label>
+              <input id="cName" required placeholder="ሙሉ ስም">
+            </div>
+            <div>
+              <label>ስልክ ቁጥር</label>
+              <input id="cPhone" type="tel" required placeholder="09...">
+            </div>
+          </div>
+
+          <label>አድራሻ</label>
+          <input id="cAddress" required placeholder="አድራሻ">
+
+          <label>የእቃው አይነት</label>
+          <input id="cItem" required placeholder="ለምሳሌ፡ 32 inch TV / ገመድ">
+
+          <div class="two-col">
+            <div>
+              <label>የወሰዱበት ቀን</label>
+              <input id="cTakeDate" type="date" required>
+            </div>
+            <div>
+              <label>መቼ እንደሚከፍሉ</label>
+              <input id="cDueDate" type="date" required>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label>የእቃው ዋጋ (ብር)</label>
+              <input id="cPrice" type="number" min="0" required oninput="calcCreditPreview()">
+            </div>
+            <div>
+              <label>ቀብድ ከፍለዋል?</label>
+              <select id="cHasAdvance" onchange="calcCreditPreview()">
+                <option value="no">አልከፈሉም</option>
+                <option value="yes">ከፍለዋል</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label>ስንት ከፈሉ (ብር)</label>
+              <input id="cPaid" type="number" min="0" value="0" oninput="calcCreditPreview()">
+            </div>
+            <div>
+              <label>ቀሪ ዱቤ (ብር)</label>
+              <input id="cRemPreview" type="text" readonly value="0 ብር" style="background:#fee2e2;font-weight:800;color:#991b1b;">
+            </div>
+          </div>
+
+          <button type="submit" class="btn">ዱቤ መዝግብ</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>📋 ዱቤ የወሰዱ ደንበኞች ዝርዝር</h2>
+        <div id="creditList"></div>
+      </div>
+    </div>
+
+    <!-- 5. SALES & REPAIRS (WITH STATUS) -->
+    <div id="sales" class="section">
+      <div class="card">
+        <h2>➕ አዲስ ሽያጭ / ጥገና መዝግብ</h2>
+        <form onsubmit="addSale(event)">
+          <div class="two-col">
+            <div>
+              <label>ዘርፍ</label>
+              <select id="sType">
+                <option value="ጥገና">ጥገና</option>
+                <option value="TV ሽያጭ">TV ሽያጭ</option>
+                <option value="የኤሌክትሪክ እቃ">የኤሌክትሪክ እቃ</option>
+              </select>
+            </div>
+            <div>
+              <label>የጥገና / ሽያጭ ሁኔታ (Status)</label>
+              <select id="sStatus">
+                <option value="በሂደት ላይ">በሂደት ላይ</option>
+                <option value="ተጠናቋል">ተጠናቋል</option>
+                <option value="ተሰጥቷል" selected>ተሰጥቷል</option>
+                <option value="ተመላሽ">ተመላሽ</option>
+              </select>
+            </div>
+          </div>
+
+          <label>ከመጋዘን እቃ ምረጥ</label>
+          <select id="sStockSelect" onchange="fillFromStock()">
+            <option value="">-- በእጅ ለመጻፍ --</option>
+          </select>
+
+          <div class="two-col">
+            <div>
+              <label>የእቃው / የጥገናው ስም</label>
+              <input id="sItem" required>
+            </div>
+            <div>
+              <label>ብዛት</label>
+              <input id="sQty" type="number" min="1" value="1" required oninput="updateTotalsFromStock()">
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label>ጠቅላላ መሸጫ / አገልግሎት ዋጋ</label>
+              <input id="sPrice" type="number" required min="0">
+            </div>
+            <div>
+              <label>ጠቅላላ መግዣ / ማቴሪያል ወጪ</label>
+              <input id="sCost" type="number" value="0" min="0">
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label>ክፍያ</label>
+              <select id="sPayType">
+                <option value="paid">ተከፍሏል</option>
+                <option value="credit">ዱቤ (ወደ ሽያጭ ብቻ)</option>
+              </select>
+            </div>
+            <div>
+              <label>ቀን</label>
+              <input id="sDate" type="date" required>
+            </div>
+          </div>
+
+          <label>የደንበኛ ስም</label>
+          <input id="sCustomer" placeholder="አማራጭ">
+
+          <button type="submit" class="btn">መዝግብ</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>📜 የተመዘገቡ ሽያጮችና ጥገናዎች</h2>
+        <div class="filter-row">
+          <label style="margin:0;flex:0 0 auto;">Status ማጣሪያ:</label>
+          <select id="salesStatusFilter" onchange="render()">
+            <option value="ALL">ሁሉም</option>
+            <option value="በሂደት ላይ">በሂደት ላይ</option>
+            <option value="ተጠናቋል">ተጠናቋል</option>
+            <option value="ተሰጥቷል">ተሰጥቷል</option>
+            <option value="ተመላሽ">ተመላሽ</option>
+          </select>
+        </div>
+        <div id="salesList"></div>
+      </div>
+    </div>
+
+    <!-- 6. STOCK -->
+    <div id="stock" class="section">
+      <div class="card">
+        <h2>📦 አዲስ የመጣ እቃ መዝግብ</h2>
+        <form onsubmit="addStock(event)">
+          <label>የእቃው ስም</label>
+          <input id="stName" required>
+          <label>ብዛት</label>
+          <input id="stQty" type="number" required min="1" value="1">
+          <div class="two-col">
+            <div>
+              <label>የአንዱ መግዣ</label>
+              <input id="stBuy" type="number" required min="0">
+            </div>
+            <div>
+              <label>የአንዱ መሸጫ</label>
+              <input id="stSell" type="number" required min="0">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-blue">ወደ መጋዘን አስገባ</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>📋 በመጋዘን ያሉ እቃዎች</h2>
+        <div id="stockList"></div>
+      </div>
+    </div>
+
+    <!-- 7. ASSET -->
+    <div id="asset" class="section">
+      <div class="card">
+        <h2>🏢 የሱቅ ንብረት (Asset) መዝግብ</h2>
+        <form onsubmit="addAsset(event)">
+          <label>የንብረቱ ስም</label>
+          <input id="asName" required>
+          <label>ግምታዊ ዋጋ</label>
+          <input id="asVal" type="number" required min="0">
+          <button type="submit" class="btn btn-blue">Asset መዝግብ</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>📋 የተመዘገቡ ንብረቶች</h2>
+        <div id="assetList"></div>
+      </div>
+    </div>
+
+    <div class="footer">© Kenzu-Electronics • 📞 +251918195648</div>
+  </div>
+
+  <script>
+    const KEY = "kenzu_electronics_v3";
+    const PIN_KEY = "kenzu_pin_v1";
+    const TG_KEY = "kenzu_tg_config_v1";
+    const REPAIR_STATUSES = ["በሂደት ላይ", "ተጠናቋል", "ተሰጥቷል", "ተመላሽ"];
+
+    let data = JSON.parse(localStorage.getItem(KEY)) || {
+      sales: [],
+      stock: [],
+      assets: [],
+      orders: [],
+      credits: []
+    };
+    if (!data.orders) data.orders = [];
+    if (!data.credits) data.credits = [];
+    if (!data.sales) data.sales = [];
+    data.sales = data.sales.map(s => ({ status: "ተሰጥቷል", ...s }));
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function statusBadgeClass(st) {
+      if (st === "በሂደት ላይ") return "st-progress";
+      if (st === "ተጠናቋል") return "st-done";
+      if (st === "ተሰጥቷል") return "st-delivered";
+      if (st === "ተመላሽ") return "st-returned";
+      return "b-stock";
+    }
+
+    const todayISO = () => new Date().toISOString().split("T")[0];
+    function offsetISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split("T")[0];
+    }
+
+    ["sDate", "oOrderDate", "oPickupDate", "cTakeDate", "cDueDate", "filterDate", "filterTo"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = todayISO();
+    });
+    document.getElementById("filterFrom").value = offsetISO(-7);
+    document.getElementById("filterMonth").value = todayISO().slice(0, 7);
+
+    // Load Telegram config
+    const tgCfg = JSON.parse(localStorage.getItem(TG_KEY) || '{"token":"","userId":""}');
+    document.getElementById("tgToken").value = tgCfg.token || "";
+    document.getElementById("tgUserId").value = tgCfg.userId || tgCfg.chatId || "";
+
+    function toggleTokenVisibility() {
+      const inp = document.getElementById("tgToken");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    function saveTelegramConfig() {
+      const cfg = {
+        token: document.getElementById("tgToken").value.trim(),
+        userId: document.getElementById("tgUserId").value.trim()
+      };
+      localStorage.setItem(TG_KEY, JSON.stringify(cfg));
+      alert("Telegram Bot Token እና User ID ተቀምጠዋል!");
+    }
+
+    async function sendTelegramMessage(text) {
+      const cfg = JSON.parse(localStorage.getItem(TG_KEY) || '{"token":"","userId":""}');
+      const chatId = (cfg.userId || cfg.chatId || "").trim();
+      if (!cfg.token || !chatId) {
+        alert("መጀመሪያ በሪፖርት ክፍል ውስጥ Telegram Bot Token እና User ID ያስገቡ!");
+        return false;
+      }
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(cfg.token)}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text })
+        });
+        const json = await res.json();
+        if (json.ok) {
+          alert("ወደ Telegram ተልኳል!");
+          return true;
+        }
+        alert("Telegram ስህተት: " + (json.description || "መላክ አልተቻለም"));
+        return false;
+      } catch (e) {
+        alert("የኢንተርኔት ወይም የTelegram ግንኙነት ችግር አጋጥሟል።");
+        return false;
+      }
+    }
+
+    function testTelegram() {
+      sendTelegramMessage("📺 Kenzu-Electronics (+251918195648)\nየሙከራ መልዕክት በተሳካ ሁኔታ ደርሷል።");
+    }
+
+    function copyPhone() {
+      navigator.clipboard?.writeText("+251918195648").then(() => alert("ስልክ ቁጥሩ ተቀድቷል!"));
+    }
+
+    // PIN
+    function getPin() { return localStorage.getItem(PIN_KEY) || "1234"; }
+    function unlockApp() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === getPin()) {
+        document.getElementById("pinOverlay").style.display = "none";
+        document.getElementById("pinInput").value = "";
+        document.getElementById("pinErr").textContent = "";
+      } else {
+        document.getElementById("pinErr").textContent = "የተሳሳተ PIN ነው!";
+      }
+    }
+    function lockApp() { document.getElementById("pinOverlay").style.display = "flex"; }
+    function openCustomerTrackFromLock() {
+      document.getElementById("pinOverlay").style.display = "none";
+      const trackBtn = document.querySelectorAll(".tab-btn")[1];
+      showTab("track", trackBtn);
+    }
+    function changePin() {
+      const cur = prompt("የአሁኑን PIN ያስገቡ:");
+      if (cur === null) return;
+      if (cur !== getPin()) { alert("የተሳሳተ PIN ነው!"); return; }
+      const next = prompt("አዲስ PIN (ቢያንስ 4 አሃዝ):");
+      if (!next || next.trim().length < 4) { alert("ቢያንስ 4 አሃዝ ያስገቡ!"); return; }
+      localStorage.setItem(PIN_KEY, next.trim());
+      alert("PIN ተቀይሯል!");
+    }
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(data));
+      render();
+    }
+
+    function showTab(id, btn) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      if (btn) btn.classList.add("active");
+    }
+
+    // Receipt Modal
+    let currentReceiptText = "";
+    function showReceipt(text) {
+      currentReceiptText = text;
+      document.getElementById("receiptText").textContent = text;
+      document.getElementById("receiptModal").style.display = "flex";
+    }
+    function closeReceipt() { document.getElementById("receiptModal").style.display = "none"; }
+    function copyReceipt() {
+      navigator.clipboard?.writeText(currentReceiptText).then(() => alert("ደረሰኙ ተቀድቷል!"));
+    }
+    function sendReceiptTelegram() { sendTelegramMessage(currentReceiptText); }
+
+    // Orders & Repairs
+    function genCode() {
+      return "KZ-" + Math.floor(1000 + Math.random() * 9000);
+    }
+
+    function addOrder(e) {
+      e.preventDefault();
+      const order = {
+        id: Date.now(),
+        code: genCode(),
+        kind: document.getElementById("oKind").value,
+        arrival: document.getElementById("oArrival").value,
+        name: document.getElementById("oName").value.trim(),
+        phone: document.getElementById("oPhone").value.trim(),
+        address: document.getElementById("oAddress").value.trim(),
+        item: document.getElementById("oItem").value.trim(),
+        orderDate: document.getElementById("oOrderDate").value,
+        pickupDate: document.getElementById("oPickupDate").value,
+        price: Number(document.getElementById("oPrice").value) || 0,
+        advance: Number(document.getElementById("oAdvance").value) || 0
+      };
+      data.orders.unshift(order);
+      e.target.reset();
+      document.getElementById("oOrderDate").value = todayISO();
+      document.getElementById("oPickupDate").value = todayISO();
+      save();
+      showReceipt(formatOrderReceipt(order));
+    }
+
+    function formatOrderReceipt(o) {
+      const rem = Math.max(0, o.price - o.advance);
+      return [
+        "📺 KENZU-ELECTRONICS",
+        "📞 +251918195648",
+        "------------------------",
+        `ኮድ: ${o.code}`,
+        `አይነት: ${o.kind}`,
+        `ሁኔታ: ${o.arrival}`,
+        `ደንበኛ: ${o.name} (${o.phone})`,
+        `አድራሻ: ${o.address}`,
+        `እቃ/ጥገና: ${o.item}`,
+        `የታዘዘበት: ${o.orderDate}`,
+        `መውሰጃ ቀን: ${o.pickupDate}`,
+        `ዋጋ: ${fmt(o.price)} | ቀብድ: ${fmt(o.advance)}`,
+        `ቀሪ: ${fmt(rem)}`
+      ].join("\n");
+    }
+
+    function updateOrderArrival(id, arrival) {
+      const o = data.orders.find(x => x.id === id);
+      if (o) { o.arrival = arrival; save(); }
+    }
+
+    function sendOrderTelegram(id) {
+      const o = data.orders.find(x => x.id === id);
+      if (o) sendTelegramMessage(formatOrderReceipt(o));
+    }
+
+    // Customer Tracking
+    function checkTracking() {
+      const q = (document.getElementById("trackCodeInput").value || "").trim().toLowerCase();
+      const box = document.getElementById("trackResult");
+      if (!q) { box.innerHTML = '<div class="empty">ኮድ ወይም ስልክ ቁጥር ያስገቡ።</div>'; return; }
+      const matches = data.orders.filter(o =>
+        o.code.toLowerCase().includes(q) || o.phone.toLowerCase().includes(q)
+      );
+      if (!matches.length) {
+        box.innerHTML = '<div class="empty">በዚህ ኮድ/ስልክ የተመዘገበ እቃ አልተገኘም።</div>';
+        return;
+      }
+      box.innerHTML = matches.map(o => {
+        const arrived = o.arrival === "መቷል" || o.arrival === "ተጠናቋል" || o.arrival === "ተረክቧል";
+        return `
+          <div class="sub-card">
+            <div class="card-head">
+              <div>
+                <div class="item-title">${escapeHtml(o.code)} — ${escapeHtml(o.item)}</div>
+                <div class="item-sub">ደንበኛ: ${escapeHtml(o.name)} • መውሰጃ: ${escapeHtml(o.pickupDate)}</div>
+              </div>
+              <span class="badge ${arrived ? 'st-arrived' : 'st-notarrived'}">${escapeHtml(o.arrival)}</span>
+            </div>
+            <div class="item-sub">${arrived ? '✅ እቃዎ/ጥገናዎ ደርሷል። በ +251918195648 ይደውሉ።' : '⏳ እቃዎ/ጥገናዎ ገና አልመጣም / በሂደት ላይ ነው።'}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Credits & Partial Payments
+    function calcCreditPreview() {
+      const price = Number(document.getElementById("cPrice").value) || 0;
+      const hasAdv = document.getElementById("cHasAdvance").value === "yes";
+      const paid = hasAdv ? (Number(document.getElementById("cPaid").value) || 0) : 0;
+      if (!hasAdv) document.getElementById("cPaid").value = 0;
+      document.getElementById("cRemPreview").value = fmt(Math.max(0, price - paid));
+    }
+
+    function addCredit(e) {
+      e.preventDefault();
+      const price = Number(document.getElementById("cPrice").value) || 0;
+      const hasAdvance = document.getElementById("cHasAdvance").value === "yes";
+      const paid = Math.min(price, hasAdvance ? (Number(document.getElementById("cPaid").value) || 0) : 0);
+      const c = {
+        id: Date.now(),
+        name: document.getElementById("cName").value.trim(),
+        phone: document.getElementById("cPhone").value.trim(),
+        address: document.getElementById("cAddress").value.trim(),
+        item: document.getElementById("cItem").value.trim(),
+        takeDate: document.getElementById("cTakeDate").value,
+        dueDate: document.getElementById("cDueDate").value,
+        price,
+        hasAdvance: paid > 0,
+        paid
+      };
+      data.credits.unshift(c);
+      e.target.reset();
+      document.getElementById("cTakeDate").value = todayISO();
+      document.getElementById("cDueDate").value = todayISO();
+      calcCreditPreview();
+      save();
+      alert("ዱቤው ተመዝግቧል!");
+    }
+
+    function addPartialPayment(id) {
+      const c = data.credits.find(x => x.id === id);
+      if (!c) return;
+      const rem = Math.max(0, c.price - c.paid);
+      if (rem <= 0) { alert("ይህ ዱቤ ሙሉ በሙሉ ተከፍሏል።"); return; }
+      const input = prompt(`ቀሪ ዱቤ: ${fmt(rem)}\nየተከፈለውን ከፊል ክፍያ (ብር) ያስገቡ:`);
+      if (input === null) return;
+      const amt = Number(input);
+      if (!Number.isFinite(amt) || amt <= 0) { alert("ትክክለኛ ቁጥር ያስገቡ!"); return; }
+      c.paid = Math.min(c.price, (Number(c.paid) || 0) + amt);
+      c.hasAdvance = true;
+      save();
+    }
+
+    function payCreditFull(id) {
+      const c = data.credits.find(x => x.id === id);
+      if (c) { c.paid = c.price; c.hasAdvance = true; save(); }
+    }
+
+    function sendCreditTelegram(id) {
+      const c = data.credits.find(x => x.id === id);
+      if (!c) return;
+      const rem = Math.max(0, c.price - c.paid);
+      sendTelegramMessage([
+        "🧾 የዱቤ መዝገብ — Kenzu-Electronics",
+        `ስም: ${c.name} (${c.phone})`,
+        `አድራሻ: ${c.address}`,
+        `እቃ: ${c.item}`,
+        `የወሰዱበት: ${c.takeDate} | የመክፈያ: ${c.dueDate}`,
+        `ዋጋ: ${fmt(c.price)} | የተከፈለ: ${fmt(c.paid)} | ቀሪ: ${fmt(rem)}`
+      ].join("\n"));
+    }
+
+    // Filter & Sales
+    function toggleFilterInput() {
+      const mode = document.getElementById("filterMode").value;
+      document.getElementById("filterMonth").style.display = mode === "month" ? "block" : "none";
+      document.getElementById("filterDate").style.display = mode === "date" ? "block" : "none";
+      document.getElementById("rangeWrap").classList.toggle("active", mode === "custom");
+      render();
+    }
+
+    function getFilteredSales() {
+      const mode = document.getElementById("filterMode").value;
+      const today = todayISO();
+      if (mode === "today") return data.sales.filter(s => s.isoDate === today);
+      if (mode === "last_week") {
+        const start = offsetISO(-7);
+        return data.sales.filter(s => (s.isoDate || "") >= start && (s.isoDate || "") <= today);
+      }
+      if (mode === "this_month") {
+        const m = today.slice(0, 7);
+        return data.sales.filter(s => (s.isoDate || "").startsWith(m));
+      }
+      if (mode === "month") {
+        const m = document.getElementById("filterMonth").value;
+        return data.sales.filter(s => (s.isoDate || "").startsWith(m));
+      }
+      if (mode === "date") {
+        const d = document.getElementById("filterDate").value;
+        return data.sales.filter(s => s.isoDate === d);
+      }
+      if (mode === "custom") {
+        const from = document.getElementById("filterFrom").value;
+        const to = document.getElementById("filterTo").value;
+        return data.sales.filter(s => {
+          const d = s.isoDate || "";
+          if (from && d < from) return false;
+          if (to && d > to) return false;
+          return true;
+        });
+      }
+      return data.sales;
+    }
+
+    function fillFromStock() {
+      const stId = Number(document.getElementById("sStockSelect").value);
+      const st = data.stock.find(x => x.id === stId);
+      if (!st) return;
+      document.getElementById("sItem").value = st.name;
+      updateTotalsFromStock();
+    }
+
+    function updateTotalsFromStock() {
+      const stId = Number(document.getElementById("sStockSelect").value);
+      const st = data.stock.find(x => x.id === stId);
+      if (!st) return;
+      const qty = Math.max(1, Number(document.getElementById("sQty").value) || 1);
+      document.getElementById("sPrice").value = st.sell * qty;
+      document.getElementById("sCost").value = st.buy * qty;
+    }
+
+    function addSale(e) {
+      e.preventDefault();
+      const stId = Number(document.getElementById("sStockSelect").value);
+      const qty = Math.max(1, Number(document.getElementById("sQty").value) || 1);
+      if (stId) {
+        const st = data.stock.find(x => x.id === stId);
+        if (st) {
+          if (st.qty < qty) { alert("በመጋዘን ያለው ብዛት በቂ አይደለም!"); return; }
+          st.qty -= qty;
+        }
+      }
+      data.sales.unshift({
+        id: Date.now(),
+        type: document.getElementById("sType").value,
+        status: document.getElementById("sStatus").value,
+        item: document.getElementById("sItem").value.trim(),
+        qty,
+        price: Number(document.getElementById("sPrice").value),
+        cost: Number(document.getElementById("sCost").value) || 0,
+        payType: document.getElementById("sPayType").value,
+        customer: document.getElementById("sCustomer").value.trim() || "ያልተጠቀሰ",
+        isoDate: document.getElementById("sDate").value || todayISO()
+      });
+      e.target.reset();
+      document.getElementById("sDate").value = todayISO();
+      document.getElementById("sQty").value = 1;
+      document.getElementById("sStatus").value = "ተሰጥቷል";
+      save();
+      alert("ሽያጩ/ጥገናው ተመዝግቧል!");
+    }
+
+    function updateSaleStatus(id, status) {
+      const s = data.sales.find(x => x.id === id);
+      if (s) { s.status = status; save(); }
+    }
+
+    function addStock(e) {
+      e.preventDefault();
+      data.stock.unshift({
+        id: Date.now(),
+        name: document.getElementById("stName").value.trim(),
+        qty: Number(document.getElementById("stQty").value),
+        buy: Number(document.getElementById("stBuy").value),
+        sell: Number(document.getElementById("stSell").value)
+      });
+      e.target.reset();
+      save();
+    }
+
+    function addAsset(e) {
+      e.preventDefault();
+      data.assets.unshift({
+        id: Date.now(),
+        name: document.getElementById("asName").value.trim(),
+        val: Number(document.getElementById("asVal").value)
+      });
+      e.target.reset();
+      save();
+    }
+
+    function deleteItem(arrName, id) {
+      if (!confirm("ይህን መረጃ መሰረዝ ይፈልጋሉ?")) return;
+      data[arrName] = data[arrName].filter(x => x.id !== id);
+      save();
+    }
+
+    function exportData() {
+      const txt = JSON.stringify(data, null, 2);
+      navigator.clipboard?.writeText(txt).then(() => alert("ዳታው ተቀድቷል!")).catch(() => prompt("ኮፒ ያድርጉ:", txt));
+    }
+
+    function clearAllData() {
+      if (!confirm("ሁሉም ዳታ ይጠፋል! እርግጠኛ ነዎት?")) return;
+      data = { sales: [], stock: [], assets: [], orders: [], credits: [] };
+      save();
+    }
+
+    function fmt(n) { return Number(n || 0).toLocaleString() + " ብር"; }
+
+    function render() {
+      const fSales = getFilteredSales();
+
+      // Status counts & sums
+      const stats = {
+        "በሂደት ላይ": { count: 0, sum: 0 },
+        "ተጠናቋል": { count: 0, sum: 0 },
+        "ተሰጥቷል": { count: 0, sum: 0 },
+        "ተመላሽ": { count: 0, sum: 0 }
+      };
+
+      let rev = 0, cost = 0, refundRev = 0;
+      let productProfit = 0, repairServiceRev = 0;
+
+      fSales.forEach(s => {
+        const st = stats[s.status] ? s.status : "ተሰጥቷል";
+        const price = Number(s.price) || 0;
+        const itemCost = Number(s.cost) || 0;
+
+        stats[st].count += 1;
+        stats[st].sum += price;
+
+        if (st === "ተሰጥቷል") {
+          rev += price;
+          cost += itemCost;
+          if (s.type === "ጥገና") {
+            repairServiceRev += price;
+          } else {
+            productProfit += (price - itemCost);
+          }
+        } else if (st === "ተመላሽ") {
+          refundRev += price;
+          if (s.type === "ጥገና") {
+            repairServiceRev -= price;
+          } else {
+            productProfit -= (price - itemCost);
+          }
+        }
+      });
+
+      const netRev = rev - refundRev;
+      const profit = netRev - cost;
+
+      document.getElementById("srcProductProfit").textContent = fmt(productProfit);
+      document.getElementById("srcRepairService").textContent = fmt(repairServiceRev);
+      document.getElementById("srcMaterialCost").textContent = fmt(cost);
+
+      document.getElementById("stCountProgress").textContent = `${stats["በሂደት ላይ"].count} (${fmt(stats["በሂደት ላይ"].sum)})`;
+      document.getElementById("stCountDone").textContent = `${stats["ተጠናቋል"].count} (${fmt(stats["ተጠናቋል"].sum)})`;
+      document.getElementById("stCountDelivered").textContent = `${stats["ተሰጥቷል"].count} (${fmt(stats["ተሰጥቷል"].sum)})`;
+      document.getElementById("stCountReturned").textContent = `${stats["ተመላሽ"].count} (${fmt(stats["ተመላሽ"].sum)})`;
+
+      const totalCreditRem = data.credits.reduce((a, c) => a + Math.max(0, c.price - c.paid), 0);
+      document.getElementById("kpiRev").textContent = fmt(netRev);
+      document.getElementById("kpiCost").textContent = fmt(cost);
+      const pEl = document.getElementById("kpiProfit");
+      pEl.textContent = fmt(profit);
+      pEl.className = "kpi-val " + (profit >= 0 ? "kpi-green" : "kpi-red");
+      document.getElementById("kpiCredit").textContent = fmt(totalCreditRem);
+
+      const arrivedCount = data.orders.filter(o => o.arrival === "መቷል" || o.arrival === "ተጠናቋል" || o.arrival === "ተረክቧል").length;
+      document.getElementById("sumArrived").textContent = arrivedCount + " እቃ";
+      document.getElementById("sumPendingOrders").textContent = (data.orders.length - arrivedCount) + " እቃ";
+      document.getElementById("sumStock").textContent = fmt(data.stock.reduce((a, b) => a + b.qty * b.buy, 0));
+      document.getElementById("sumAsset").textContent = fmt(data.assets.reduce((a, b) => a + b.val, 0));
+
+      // Stock dropdown
+      const sel = document.getElementById("sStockSelect");
+      const curVal = sel.value;
+      sel.innerHTML = '<option value="">-- በእጅ ለመጻፍ --</option>' +
+        data.stock.filter(st => st.qty > 0).map(st => `<option value="${st.id}">${escapeHtml(st.name)} (ቀሪ: ${st.qty})</option>`).join("");
+      sel.value = curVal;
+
+      // Orders List
+      document.getElementById("orderList").innerHTML = data.orders.length ? data.orders.map(o => {
+        const rem = Math.max(0, o.price - o.advance);
+        const arrived = o.arrival === "መቷል" || o.arrival === "ተጠናቋል" || o.arrival === "ተረክቧል";
+        return `
+          <div class="sub-card">
+            <div class="card-head">
+              <div>
+                <div class="item-title">${escapeHtml(o.code)} • ${escapeHtml(o.item)}</div>
+                <div class="item-sub">👤 ${escapeHtml(o.name)} • 📞 ${escapeHtml(o.phone)} • 📍 ${escapeHtml(o.address)}</div>
+              </div>
+              <span class="badge ${arrived ? 'st-arrived' : 'st-notarrived'}">${escapeHtml(o.arrival)}</span>
+            </div>
+            <div class="item-sub">${escapeHtml(o.kind)} | ታዘዘ: ${escapeHtml(o.orderDate)} | መውሰጃ: ${escapeHtml(o.pickupDate)}</div>
+            <div class="item-sub">ዋጋ: <strong>${fmt(o.price)}</strong> | ቀብድ: <strong>${fmt(o.advance)}</strong> | ቀሪ: <strong>${fmt(rem)}</strong></div>
+            <div class="card-actions">
+              <select onchange="updateOrderArrival(${o.id}, this.value)">
+                <option value="አልመጣም" ${o.arrival === 'አልመጣም' ? 'selected' : ''}>አልመጣም</option>
+                <option value="መቷል" ${o.arrival === 'መቷል' ? 'selected' : ''}>መቷል</option>
+                <option value="በጥገና ላይ" ${o.arrival === 'በጥገና ላይ' ? 'selected' : ''}>በጥገና ላይ</option>
+                <option value="ተጠናቋል" ${o.arrival === 'ተጠናቋል' ? 'selected' : ''}>ተጠናቋል</option>
+                <option value="ተረክቧል" ${o.arrival === 'ተረክቧል' ? 'selected' : ''}>ተረክቧል</option>
+              </select>
+              <button type="button" class="btn btn-gray btn-sm" onclick="showReceipt(formatOrderReceipt(data.orders.find(x=>x.id===${o.id})))">🧾 ደረሰኝ</button>
+              <button type="button" class="btn btn-sky btn-sm" onclick="sendOrderTelegram(${o.id})">✈️</button>
+              <button type="button" class="btn btn-red btn-sm" onclick="deleteItem('orders', ${o.id})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("") : '<div class="empty">ምንም ማዘዣ/ጥገና የለም።</div>';
+
+      // Credits List (with Partial Payment)
+      document.getElementById("creditList").innerHTML = data.credits.length ? data.credits.map(c => {
+        const rem = Math.max(0, c.price - c.paid);
+        return `
+          <div class="sub-card">
+            <div class="card-head">
+              <div>
+                <div class="item-title">${escapeHtml(c.name)} — ${escapeHtml(c.item)}</div>
+                <div class="item-sub">📞 ${escapeHtml(c.phone)} • 📍 ${escapeHtml(c.address)}</div>
+              </div>
+              <span class="badge ${rem === 0 ? 'b-paid' : 'b-credit'}">${rem === 0 ? 'ተጠናቋል' : 'ቀሪ ' + fmt(rem)}</span>
+            </div>
+            <div class="item-sub">የወሰዱበት: ${escapeHtml(c.takeDate)} | የመክፈያ: ${escapeHtml(c.dueDate)}</div>
+            <div class="item-sub">ዋጋ: <strong>${fmt(c.price)}</strong> | የተከፈለ: <strong>${fmt(c.paid)}</strong> | ቀሪ: <strong>${fmt(rem)}</strong></div>
+            <div class="card-actions">
+              ${rem > 0 ? `<button type="button" class="btn btn-amber btn-sm" onclick="addPartialPayment(${c.id})">+ ከፊል ክፍያ</button>` : ''}
+              ${rem > 0 ? `<button type="button" class="btn btn-sm" onclick="payCreditFull(${c.id})">✓ ሙሉ ተከፈለ</button>` : ''}
+              <button type="button" class="btn btn-sky btn-sm" onclick="sendCreditTelegram(${c.id})">✈️ Telegram</button>
+              <button type="button" class="btn btn-red btn-sm" onclick="deleteItem('credits', ${c.id})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("") : '<div class="empty">የተመዘገበ ዱቤ የለም።</div>';
+
+      // Sales & Repairs List (Filtered by Status)
+      const stFilter = document.getElementById("salesStatusFilter").value;
+      const visibleSales = stFilter === "ALL" ? fSales : fSales.filter(s => (s.status || "ተሰጥቷል") === stFilter);
+
+      document.getElementById("salesList").innerHTML = visibleSales.length ? visibleSales.map(s => {
+        const st = s.status || "ተሰጥቷል";
+        return `
+          <div class="sub-card">
+            <div class="card-head">
+              <div>
+                <div class="item-title">${escapeHtml(s.item)} (x${s.qty || 1})</div>
+                <div class="item-sub">${escapeHtml(s.type)} • ${escapeHtml(s.customer)} • ${escapeHtml(s.isoDate || '')}</div>
+                <div class="item-sub">ዋጋ: <strong>${fmt(s.price)}</strong> | ወጪ: ${fmt(s.cost)} | ትርፍ: <strong>${fmt(s.price - s.cost)}</strong></div>
+              </div>
+              <span class="badge ${statusBadgeClass(st)}">${escapeHtml(st)}</span>
+            </div>
+            <div class="card-actions">
+              <select onchange="updateSaleStatus(${s.id}, this.value)">
+                ${REPAIR_STATUSES.map(opt => `<option value="${opt}" ${st === opt ? 'selected' : ''}>${opt}</option>`).join("")}
+              </select>
+              <button type="button" class="btn btn-red btn-sm" onclick="deleteItem('sales', ${s.id})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("") : '<div class="empty">በዚህ Status የተመዘገበ ሽያጭ/ጥገና የለም።</div>';
+
+      // Stock List
+      document.getElementById("stockList").innerHTML = data.stock.length ? data.stock.map(st => `
+        <div class="item-row">
+          <div>
+            <div class="item-title">${escapeHtml(st.name)} <span class="badge ${st.qty <= 3 ? 'b-low' : 'b-stock'}">${st.qty} ፍሬ</span></div>
+            <div class="item-sub">መግዣ: ${fmt(st.buy)} | መሸጫ: ${fmt(st.sell)}</div>
+          </div>
+          <button type="button" class="btn btn-red btn-sm" onclick="deleteItem('stock', ${st.id})">✕</button>
+        </div>
+      `).join("") : '<div class="empty">እቃ የለም።</div>';
+
+      // Asset List
+      document.getElementById("assetList").innerHTML = data.assets.length ? data.assets.map(a => `
+        <div class="item-row">
+          <div>
+            <div class="item-title">${escapeHtml(a.name)}</div>
+            <div class="item-sub">ዋጋ: ${fmt(a.val)}</div>
+          </div>
+          <button type="button" class="btn btn-red btn-sm" onclick="deleteItem('assets', ${a.id})">✕</button>
+        </div>
+      `).join("") : '<div class="empty">ንብረት የለም።</div>';
+    }
+
+    render();
+  </script>
+</body>
+</html>
